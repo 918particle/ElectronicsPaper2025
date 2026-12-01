@@ -6,7 +6,6 @@ set xlabel "Frequency [GHz]" font "Courier,20" offset 0,-0.25
 set ylabel "Gain (dB)" font "Courier,20" offset -1.25,0
 set xtics font "Courier,20"
 set ytics font "Courier,20"
-set datafile separator ","
 set bmargin 4
 set lmargin 9
 set key bottom right box on font "Courier,16"
