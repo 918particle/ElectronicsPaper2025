@@ -1,0 +1,649 @@
+\documentclass[electronics,article,accept,pdftex,moreauthors]{Definitions/mdpi} 
+%=================================================================
+% MDPI internal commands - do not modify
+\firstpage{1} 
+\makeatletter 
+\setcounter{page}{\@firstpage} 
+\makeatother
+\pubvolume{1}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+\externaleditor{Firstname Lastname}
+\datereceived{15 October 2026} 
+\daterevised{3 December 2026} % Comment out if no revised date
+\dateaccepted{9 December 2026} 
+\datepublished{ }
+%\hreflink{https://doi.org/} % If needed use \linebreak
+
+%=================================================================
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{longtable}
+%=================================================================
+
+\Title{Broadband RF Design with MEEP: A Set of 3D-Printed Open-Source RF Horns in the Multi-GHz Bandwidth}
+%\TitleCitation{Broadband RF Design with MEEP: A Set of 3D-Printed Open-Source RF Horns in the multi-GHz Bandwidth}
+
+\newcommand{\orcidauthorA}{0000-0003-4055-4553}
+
+\Author{Jordan C. Hanson
+\orcidA{},Gia Bao Dong, Sanyah Smith, Alexander Song, Almas Waseem, Natasha Waldorf and \linebreak Adam Wildanger}
+\address[1]{Department of Physics and Astronomy, Whittier College, Whittier, CA 90602, USA}
+
+\corres{\hangafter=1 \hangindent=1.05em \hspace{-0.82em}Correspondence: jhanson2@whittier.edu}
+
+\abstract{Radio-frequency (RF) antenna design and fabrication have traditionally relied on proprietary software and conventional metal machining. We present an open-source alternative that combines parametric design, open-source CAD, computational electromagnetics (CEM) using the MIT Electromagnetic Equation Propagator (MEEP), and 3D printing with conductive Electrifi filament. Using this workflow, we fabricated and characterized eight broadband RF horn antennas without electroplating or conductive coatings. Measurements of standard RF antenna properties were compared with MEEP calculations and theoretical expectations. The measured main-lobe radiation patterns are reproduced well by MEEP, and horn-to-horn cross-polarization measurements closely follow theoretical expectations. The realized gain ($G_{\rm r}$) and radiation patterns are measured up to 18 GHz.  The upper frequency limit is set by the network analyzer, making our measured fractional bandwidth of 78.4\% a lower limit.  Measurements also show that surface finishing and conductive-material properties affect system performance. These results demonstrate an open-source process for 3D-printing broadband RF phased-array systems.}
+
+\keyword{computational electromagnetism (CEM); additive manufacturing; MEEP; RF engineering; open-source design}
+
+\begin{document}
+
+\section{Introduction}
+
+Broadband RF antennas are ubiquitous tools within scientific instrumentation and communications.  Traditionally, these have been designed with expensive, proprietary software packages.  Designs are fabricated by cutting metal with precision machine tools (subtractive manufacturing).  Compared to additive manufacturing techniques, subtractive manufacturing can be costly for rapid prototyping, and additive manufacturing relative costs improve as antenna frequency increases  \cite{segoviaguerrero2025additive-29b,alkaraki2025lowcost-d32}.  Open-source additive manufacturing boosts cost efficiency in both design and fabrication, provided the 3D-printing filament has sufficient conductivity.  At higher frequencies, traditional metallic antenna fabrication is limited by cost as dimensional tolerances become smaller. In contrast, the cost of 3D-printed antennas decreases with increasing frequency, so 3D-printing has eventually become the preferred option \cite{alkaraki2020mmwave-bcd}.
+
+Development of new RF antenna designs requires exploration of conductor shapes that set the boundary conditions for radiated signals.  Developing new shapes that meet design requirements has been aided by machine learning (ML) strategies \cite{gajbhiye2025comprehensive-fdb,goudos2016evolutionary-cc7,linden1999evolving-8c2}.  While mixing new ML algorithms into open CEM code is straightforward, incorporating them into proprietary software is often challenging.  Ideally, RF engineers would keep the functionality of proprietary software while retaining the flexibility to incorporate new ML techniques.  Creating a design process based on open CEM tools achieves this goal.
+
+Previously, J. C. Hanson (2021) demonstrated that the open-source MEEP software package may be used as an RF antenna design tool \cite{hanson2021broadband-cab}.  MEEP operates via the FDTD algorithm for Maxwell's equations on a Yee lattice \cite{10.1016/j.cpc.2009.11.008}.  The key to the technique is that MEEP is written to account for the scale invariance of Maxwell's Equations.  MEEP is normally used for designs with wavelengths at the $\mu$m scale.  Designs with cm wavelengths may be created by reinterpreting length units in MEEP.  Using this approach, J. C. Hanson produced RF phased-array designs in two and three dimensions using MEEP functionality \cite{hanson2021broadband-cab}.  Further, J. C. Hanson demonstrated that open-source CAD software may be used to create complex designs that can be 3D-printed \cite{Hanson2022MeepCon}.
+
+In recent years, RF antennas have begun to be fabricated with 3D printing.  The authors of \cite{alkaraki2020mmwave-bcd} presented a hybrid strategy that combined traditional PCB fabrication, non-conductive 3D printing, and metallization of 3D-printed structures.  The authors of \cite{yoo2022hollow-9a5} produced a waveguide-fed holographic beam-forming antenna using a dual print-head 3D-printing system that combined non-conductive PLA supports with conductive filament.  The result was a steerable beam at frequencies near 10 GHz.  The authors of \cite{yurduseven2017computational-82f} produced a Mills-Cross, frequency-diverse, metasurface antenna with 41\% fractional bandwidth, capable of electronic steering in the K-band, using a mixture of non-conductive PLA and conductive filament.  The authors of \cite{alkaraki2025lowcost-d32} fabricated three RF horns using non-conductive 3D-printer filament and painted them with conductive paint.  The resulting standard gain horns had fractional bandwidths of 42\%, 40\%, and 37.8\% after 3D-printed polymer was coated with silver paint.  Using a similar technique the authors of \cite{betancourt2017additive-b05} managed to achieve a 140\% fractional bandwidth.  Finally, the authors of \cite{Wang2026PrintedCPPatch} created compact circularly polarized patch antennas using Electrifi conductive filament in a dual-extruder fused-filament fabrication process to form nonuniform metal/dielectric structures.
+
+In this work, which follows the procedure proposed in \cite{Hanson2022MeepCon}, we present the first open-source, broadband, 3D-printed set of RF horns designed with MEEP and fabricated in a single step from conductive 3D-printer filament for approximately \$450 USD per antenna.  Note that the authors are MEEP users but not MEEP developers.  MEEP developers have published a comprehensive review \cite{10.1016/j.cpc.2009.11.008}.  Note also that MEEP is but one of several open-source CEM software packages that may be used to accomplish this work.  A helpful review of open-source CEM solutions, including openEMS, is found in \cite{fedeli2019open-source-8bb}. 
+
+In Section \ref{sec:mat_meth}, we explain the parametric design, CAD, and fabrication techniques.  In Section \ref{sec:results}, we show that the VSWR, radiation patterns, and the cross-polarization ratios match predictions.  In Section \ref{sec:conc}, we discuss the limitations of our analysis, summarize key results, and discuss applications and future directions for this research.
+
+\section{Methods and Materials}
+\label{sec:mat_meth}
+
+Figure \ref{fig:1} contains a diagram of the design and fabrication process.  Using parametric CAD design, we can specify antenna shapes using analytic functions that are then translated into the open CAD design tool kLayout (version 0.30.14).  Antenna designs created with kLayout can be imported into MEEP (version 1.35.0) via the GDSII file format.  GDSII files can also be translated into 3D printer files, ensuring that the device and model match.  In Figure \ref{fig:1a} (left), the CAD design in kLayout is shown.  The middle and right panels in Figure \ref{fig:1a} show the model rendered using Mayavi (version 4.9.0).
+
+\begin{figure}[H]
+\includegraphics[width=0.95\textwidth]{CAD_path.pdf}
+\caption{\label{fig:1} Flow diagram for the open-source design and fabrication process.  The ML-optimization step has not yet been implemented in this work but will be included in the future.}
+\end{figure}
+
+\vspace{-9pt}
+
+\begin{figure}[H]
+\includegraphics[width=0.28\textwidth]{CAD_1.png}
+\includegraphics[width=0.33\textwidth]{snapshot2.png}
+\includegraphics[width=0.33\textwidth]{snapshot3.png}
+\caption{\label{fig:1a} (\textbf{Left}) The kLayout CAD design for the RF horn (top view), with a coaxial cable attached.  The $x$-direction is to the right, the $y$-direction is up, and the $z$-direction is off the page.  The white ruler gives 16.5 cm. (\textbf{middle} and \textbf{right}) The RF horn and cable model from alternate angles.}
+\end{figure}
+
+Our process requires conductive 3D-printer filament.  Multi3D produces Electrifi 3D printer filament with resistivities of a few m$\Omega$ cm, depending on the printing pattern.  Using a tungsten-tipped 3D-printing head and Electrifi filament, we can complete antenna prints with volumes of $\approx$350 cm$^3$ in several hours.  After printing, the devices are fitted with RF connectors and mounting screws.  For all measurements, the devices were mounted to custom tripods.  An Agilent Technologies E5063A vector network analyzer with bandwidth [0--18] GHz and a 6~ft Coleman Cable 8421F M17/75-RG214 N-type coaxial cable with SMA-to-N adapter were used to measure the complex S11 parameter.  For the complex S21 and cross-polarized transmission measurements, two RG214 cables and two SMA-to-N adapters were required.  For the S21 and cross-polarization measurements, the fabricated RF horns served as both transmitters and receivers.
+
+\subsection{CEM Design and Open-Source CAD}
+\label{sec:mat_meth_1}
+
+The open-source CEM design begins with choosing parametric design parameters for the exponential RF horn and importing them into kLayout (Figures \ref{fig:1} and \ref{fig:1a}).  Let the origin refer to the center of the left edge of the cavity shown in Figure \ref{fig:1a} (left).  The horn cavity is the rectangular volume where the coaxial cable attaches, with xy-dimensions $c_l \times c_w$  (Table \ref{tab:1}).  The horn surfaces are the curved structures that connect the cavity to open space, with an overall length $s_l$ in the x direction, including the cavity.  The opening is the area where the surfaces stop and radiation exits the horn.  The opening has a width $w$ and a height $z$ in the y and z directions, respectively.  Using these variables, Equations (\ref{eq:1}) and (\ref{eq:2}) specify the shape of the RF horn surfaces in the $xy$-plane:
+\begin{align}
+f(x) &= \frac{c_w}{2}\exp(k(x-c_l)) \label{eq:1} \\
+k &= (s_l-c_l)^{-1} \ln\left(\frac{w}{c_w}\right) \label{eq:2}
+\end{align}
+\noindent
+The function $f(x)$ in Equation (\ref{eq:1}) describes the upper surface shown in Figure \ref{fig:1a} (left), while $-f(x)$ describes the lower surface.  Table \ref{tab:1} contains the values for $c_l$, $c_w$, $s_l$, and $w$.  The RF horn is designed to be linearly polarized in the $y$ direction.  The RF horn design has a height $z$ and is off the page in Figure \ref{fig:1a} (left), and each conductive and dielectric surface, including the coaxial cable, have a specified thickness in the xy-plane and z direction.
+
+
+\begin{table}[H]
+\caption{\label{tab:1} Design parameters for the RF horn antenna.}
+\begin{tabularx}{\textwidth}{CCC}
+\toprule
+\textbf{Parameter} & \textbf{Variable Name} & \textbf{Value [cm]} \\
+\midrule
+Cavity length & $c_l$ & 0.77 \\
+Cavity width & $c_w$ & 1.00 \\
+Surface length & $s_l$ & 16.5 \\
+Opening width & $w$ & 8.5 \\
+Height & $z$ & 2.5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In previous studies \cite{hanson2021broadband-cab}, antenna structures were instantiated directly as native MEEP objects.  In the present workflow, the antenna geometry is instead generated parametrically and transferred to kLayout, where it can be inspected and exported in GDSII format.  The same geometry is then used for the MEEP calculation and for conversion to a printable 3D model.  This approach preserves the flexibility of a scripted parametric design while avoiding the need to reproduce a complex antenna from many simple MEEP primitives.  The implementation code used to generate and simulate the antenna is maintained in the open-source project repository cited in the Data Availability Statement.
+
+\subsubsection{VSWR Calculations}
+
+The voltage standing wave ratio (VSWR) is expressed in terms of the magnitude of the complex reflection coefficient $\Gamma$ at the antenna input port \cite{pozar}:
+\begin{equation}
+\mathrm{VSWR}=\frac{1+|\Gamma|}{1-|\Gamma|}.
+\label{eq:3}
+\end{equation}
+In the MEEP model, a broadband excitation is launched through the modeled coaxial feed.  A MEEP \texttt{FluxMonitor} is used to separate the incident and reflected contributions at the input line, from which $\Gamma$ and the corresponding VSWR are calculated (see \url{https://meep.readthedocs.io/en/latest/Python_Tutorials/GDS_Import} (accessed on 10-12-2026)). The model is fully three-dimensional and uses the material properties of the Electrifi filament.  Implementation details and source code are provided in the open-source repository cited in the Data Availability Statement. 
+
+\subsubsection{Feed Model}
+
+The feed in the MEEP VSWR model follows the dimensions of the Pasternack PE4099 SMA connector.  The coaxial cable is connected to the the horn cavity with a MEEP \texttt{mp.metal} (ideal conductivity) cylindrical center pin 1.27 mm in diameter, surrounded by a dielectric cylinder 4.11 mm in diameter with $\varepsilon_r = 2.0$ and \texttt{D\_conductivity} $= 0.01$ in MEEP units.  The outer conductor is modeled as \texttt{mp.metal}, and the far end of the cable is closed with a metal cap.  These dimensions approximate the RF cables we used in our measurements.  To model reflections that characterize S11, a broadband pulse is launched 37.6 cm from the horn cavity, approximating the coaxial TEM mode.  For normalized radiation pattern calculations, a continuous wave RF source is placed inside the cavity and the cable model is not used.  The MEEP settings are summarized in Table \ref{tab:meep_settings}.
+
+\begin{table}[H]
+\centering
+\caption{\label{tab:meep_settings} MEEP simulation settings. The MEEP length unit is $a = 1$ cm, $\varepsilon_r$ is the relative permittivity, and $\sigma_D$ refers to \texttt{D\_conductivity} discussed in the text.}
+\begin{tabularx}{\textwidth}{LlL}
+\toprule
+ & \textbf{VSWR} & \textbf{Radiation Patterns} \\
+\midrule
+Horn walls & \texttt{mp.Medium} $\varepsilon_r = 1.0$, $\sigma_D = 3.77e4$ & \texttt{mp.metal} \\
+Back cavity & \texttt{mp.Medium} $\varepsilon_r = 1.0$, $\sigma_D = 3.77e4$ & \texttt{mp.metal} \\
+Coaxial cable & Cylindrical coax & Not modeled \\
+ & \texttt{mp.metal} pin and outer conductor \\
+ & pin 1.27 mm, dielectric 4.11 mm diameter, \\
+ & \texttt{mp.Medium} $\varepsilon_r = 2.0$, $\sigma_D = 0.01$ & \\
+Resolution & 20 pixels per cm & 10 pixels per cm \\
+Domain (incl. PML) & $35 \times 68 \times 20$ cm & $60 \times 60 \times 30$ cm \\
+PML thickness & 5 cm on all sides & 1 cm on all sides \\
+Source & Broadband pulse in the cable & CW source in cavity \\
+Run time & 300 $a/c$ (10.0 ns) & 100 $a/c$ (3.3 ns) \\
+Sub-pixel averaging & Off & n (MEEP default) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Radiation Pattern Calculations}
+\label{sec:rad_pattern_calc}
+
+We compute the antenna radiation pattern in MEEP using near-to-far field projection (see \url{https://meep.readthedocs.io/en/master/Python_Tutorials/Near_to_Far_Field_Spectra} (accessed on 10-12-2026))  A \verb+NearToFarRegion+ encloses the radiating structure, and the \verb+meep.get_farfield()+ routine is used to evaluate the complex electric and magnetic fields in the far field.  In the coordinate system of Figure \ref{fig:1a}, the horn boresight is the $+x$ direction, the $xy$-plane is the E-plane, and the $xz$-plane is the H-plane.
+
+The time-averaged Poynting vector is
+\begin{equation}
+\mathbf{S}=\frac{1}{2}\operatorname{Re}\left(\vec{E}\times\vec{H}^{*}\right)
+\end{equation}
+and the radiated power used for the angular pattern is the component projected along the radial direction as follows:
+\begin{equation}
+P_{\rm r}=\vec{S}\cdot\hat{r}
+\end{equation}
+For the E-plane, $\hat{r}=(\cos\phi,\sin\phi,0)$, while for the H-plane, $\hat{r}=(\sin\theta,0,\cos\theta)$.  The normalized radiation pattern is reported in decibels as
+\begin{equation}
+P_{\rm norm}=10\log_{10}\left[\frac{P_{\rm r}}{\max(P_{\rm r})}\right] \label{eq:Pnorm}
+\end{equation}
+In Equation (\ref{eq:Pnorm}), $P_{\rm norm}$ and $P_{\rm r}$ are functions of $\phi$ and $\theta$ for the calculation of the E and H-planes, respectively.
+
+To estimate the directivity $D$, the normalized E and H-plane radiation patterns were first converted from decibels to linear power, denoted as \(P_E(\alpha)\) and \(P_H(\alpha)\), where \(\alpha\) is the angular displacement from boresight. Let $\psi$ be the angle encircling boresight such that $\psi=0$ and $\psi=90$ degrees correspond to the E- and H-planes, respectively.  The power at intermediate orientations about the boresight axis is interpolated by
+\begin{equation}
+P(\alpha,\psi)=P_E(\alpha)\cos^2\psi+P_H(\alpha)\sin^2\psi
+\end{equation}
+This form reproduces the measured principal-plane patterns exactly and treats the two planes symmetrically. The corresponding beam solid angle is
+\begin{equation}
+\Omega_A=\int_0^{2\pi}\int_0^\pi P(\alpha,\psi)\sin\alpha\,d\alpha\,d\psi
+=\pi\int_0^\pi\left[P_E(\alpha)+P_H(\alpha)\right]\sin\alpha\,d\alpha
+\end{equation}
+The interpolated $D$ is then calculated from $\Omega_A$:
+\begin{equation}
+D_{\rm interp}=\frac{4\pi}{\Omega_A}
+=\frac{4}{\displaystyle\int_0^\pi\left[P_E(\alpha)+P_H(\alpha)\right]\sin\alpha\,d\alpha} \label{eq:D}
+\end{equation}
+In Section \ref{sec:rad_patterns}, we use this procedure to calculate the interpolated directivity, \(D_{\rm interp}\), which should be regarded as an estimate of the full three-dimensional directivity, $D$.
+
+\subsection{Fabrication Technique}
+\label{sec:mat_meth_2}
+
+The parametric horn geometry was converted from the kLayout/GDSII design into a printable 3D model and fine-tuned for fabrication.  The antennas were printed directly from Multi3D Electrifi conductive filament on a Prusa XL equipped with a tungsten-tipped nozzle.  Electrifi was printed at approximately 135--145$^{\circ}$C without bed heating.  Because the horn is tall and narrow, masking tape with adhesive and removable buttresses were used to improve build-plate adhesion and mechanical stability during printing.  After printing, the temporary supports were removed, and an SMA connector was attached to the cavity so that the center conductor extended into the feed region.  No secondary electroplating or conductive coating was applied to the radiating structure.  One example of the RF horns is shown in Figure \ref{fig:3}, with a 12-inch ruler for scale.
+
+\begin{figure}[H]
+\includegraphics[width=0.25\textwidth,angle=90]{antenna_1.jpg}
+\includegraphics[width=0.45\textwidth]{antenna_2.jpg}
+\caption{\label{fig:3} Views of an example of our 3D-printed RF horns.  The horn is 16.5 cm long.}
+\end{figure}
+
+\section{Results}
+\label{sec:results}
+
+Using the techniques described in Section \ref{sec:mat_meth_2}, we fabricated eight RF horns, labeled HORN1-HORN8.  All RF horns are 16.5 cm long (see ruler in Figure \ref{fig:3} and numbers in Table \ref{tab:1}).  The dimensions of the opening are $8.5 \times 2.5$ cm$^2$.  The SMA connector is mounted to the cavity, with a coaxial pin extending into the chamber such that the radiation is linearly polarized in the y direction (see Section \ref{sec:mat_meth_1}).  Lateral extensions were added to the cavity so that the SMA connector and mounting screw could be installed.
+
+The network analyzer, coaxial cables, and connectors were used to measure S11, S21, and cross-polarization transmission.  The S11 calibration plane was between the coaxial cable and the 3D-printed horns, and total cable losses in the S21 measurement were also recorded.  HORN1 was manufactured first, with a 10\% larger $c_l$ parameter and Electrifi filament with a conductivity of 28,600 S m$^{-1}$.  HORN2-HORN8 have the dimensions of Table \ref{tab:1}, and an Electrifi conductivity of 16,700 S m$^{-1}$.  Thus, the data from HORN1 and HORN2-HORN8 were analyzed separately.  The results are summarized in Tables \ref{tab:horn1_gain_directivity} and \ref{tab:horns2to8_gain_directivity}.
+
+\begin{table}[H]
+\caption{Measurements of HORN1, averaged into 1 GHz bins. The realized gain $G_{\rm r}$ was obtained using the three-antenna method after accounting for cable loss. The corrected gain $G$ additionally removes the impedance mismatch using VSWR with the calibration plane between the cable and 3D-printed RF horn. The interpolated directivity $D_{\rm interp}$ was estimated from the normalized E- and H-plane radiation patterns using the symmetric interpolation described in the text. Radiation efficiency is $\eta_{\rm rad}=G/D_{\rm interp}$.}
+\label{tab:horn1_gain_directivity}
+\begin{tabularx}{\textwidth}{@{}LLLLLL@{}}
+\toprule
+\textbf{\boldmath{$f$ (GHz)}} & \textbf{VSWR} & \textbf{\boldmath{$G_{\rm r}$ (dBi)}} & \textbf{\boldmath{$G$ (dBi)}} & \textbf{\boldmath{$D_{\rm interp}$ (dBi)}} & \textbf{\boldmath{$\eta_{\rm rad}$ (\%)}}\\
+\midrule
+ 6.3 & 31.63 & $-$4.15 &  4.82 & 12.56 & 16.82 \\
+ 7.3 & 18.80 &  1.19 &  8.13 & 12.81 & 34.00 \\
+ 8.3 & 11.35 &  5.05 & 10.19 & 12.21 & 62.79 \\
+ 9.3 &  6.33 &  8.03 & 11.24 & 13.22 & 63.45 \\
+10.3 &  5.27 &  9.09 & 11.81 & 13.89 & 61.95 \\
+11.3 &  5.30 & 10.30 & 13.03 & 13.57 & 88.25 \\
+12.3 &  5.37 & 11.15 & 13.89 & 13.72 & 104.04~\textsuperscript{a}\\
+13.3 &  3.32 & 12.92 & 14.40 & 14.38 & 100.55~\textsuperscript{a}\\
+14.3 &  1.91 & 13.95 & 14.40 & 14.98 & 87.48 \\
+15.3 &  2.16 & 13.07 & 13.70 & 15.91 & 60.06 \\
+16.3 &  2.44 & 13.20 & 14.04 & 16.38 & 58.28 \\
+17.3 &  2.17 & 11.71 & 12.39 & 14.97 & 55.26 \\
+\bottomrule
+\end{tabularx}
+\noindent\footnotesize{\textsuperscript{a}~Uncertainties in measured VSWR and $D_{\rm interp}$ suggest radiation efficiencies remain <100\%.}
+\end{table}
+
+\vspace{-9pt}
+
+\begin{table}[H]
+\caption{Measurements of HORN2--HORN8, averaged into 1 GHz bins. The realized gain $G_{\rm r}$ was obtained using the three-antenna method after accounting for cable loss. The corrected gain $G$ additionally removes the impedance mismatch using VSWR with the calibration plane between the cable and 3D-printed RF horn. The interpolated directivity $D_{\rm interp}$ was estimated from the normalized E- and H-plane radiation patterns using the symmetric interpolation described in the text. Radiation efficiency is $\eta_{\rm rad}=G/D_{\rm interp}$.  Data for individual RF horns is given in Appendix A.}
+\label{tab:horns2to8_gain_directivity}
+\begin{tabularx}{\textwidth}{@{}LLLLLL@{}}
+\toprule
+\textbf{\boldmath{$f$ (GHz)}} & \textbf{VSWR} & \textbf{\boldmath{$G_{\rm r}$ (dBi)}} & \textbf{\boldmath{$G$ (dBi)}} & \textbf{\boldmath{$D_{\rm interp}$ (dBi)}} & \textbf{\boldmath{$\eta_{\rm rad}$ (\%)}}\\
+\midrule
+ 6.3 & 8.56 & $-$11.89 & $-$7.40 & 12.08 & 1.13 \\
+ 7.3 & 6.82 &  $-$5.99 & $-$2.44 & 11.93 & 3.66 \\
+ 8.3 & 4.03 &  $-$2.75 & $-$0.65 & 11.48 & 6.12 \\
+ 9.3 & 2.68 &  $-$0.84 &  0.33 & 11.46 & 7.71 \\
+10.3 & 2.86 &  $-$0.06 &  1.19 & 12.84 & 6.84 \\
+11.3 & 3.01 &   1.21 &  2.51 & 12.54 & 9.93 \\
+12.3 & 3.47 &   2.08 &  3.68 & 12.66 & 12.64 \\
+13.3 & 2.70 &   3.26 &  4.31 & 13.51 & 12.03 \\
+14.3 & 1.59 &   3.65 &  3.90 & 13.16 & 11.85 \\
+15.3 & 1.82 &   2.86 &  3.25 & 14.28 & 7.89 \\
+16.3 & 1.76 &   2.46 &  2.81 & 14.52 & 6.75 \\
+17.3 & 1.66 &   1.26 &  1.54 & 12.79 & 7.50 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{VSWR Results}
+\label{sec:vswr}
+
+The 3D-printed RF horn was mounted to a 1.0 m tripod with a set screw and aimed vertically. Each antenna was connected to port~1 of the network analyzer via the RF cables. The network analyzer was calibrated over the full measurement bandwidth using a calibration kit consisting of short, open, and $50~\Omega$ load standards.  The calibration reference plane was between the RF horns and the RG214 cable so that cable losses were removed from the S11 measurement. S11 data was averaged using 999 traces per average with 2.5\% smoothing.  The calibrated S11 trace was recorded separately for each horn.  The VSWR was calculated using Equation (\ref{eq:3}), with $\Gamma=S_{11}$. 
+
+Our MEEP/CAD matched the dimensions of the RF horns.  For the \verb+mp.Medium+ that specified material properties of the Electrifi, the manufacturer minimum conductivity of 10,000 S m$^{-1}$ was assumed for all RF horns.  The MEEP results for VSWR did not shift meaningfully when we switch between 10,000 S m$^{-1}$ and the two measured conductivities of 28,600 S m$^{-1}$ (HORN1) and 16,700 S m$^{-1}$ (HORN2-HORN8).  The insertion loss of the coaxial cable was modeled in the MEEP dielectric with relative permittivity $\varepsilon_r=2.0$ and a loss tangent of $8\times 10^{-3}$ at 6 GHz.  The central conductor and exterior of the RF cable were modeled using \texttt{mp.metal} with ideal conductivity.
+
+The simulated $\Gamma$ was calculated from two runs.  The simulation was first run with a cylindrical coaxial cable object that extended into an outer perfectly matched layer (PML) 5 MEEP units thick.  The thick PML ensured the first run had no reflections.  The pulse passed a \texttt{FluxMonitor} MEEP object set to record flux versus frequency.  The simulation was then reset, and the RF horn object was added to the cable.  The simulation was run a second time, with $-1$ times original flux pre-loaded to the \texttt{FluxMonitor}.  The negative pre-loading step ensured that the \texttt{FluxMonitor} did not record incident flux twice.  Finally, $\Gamma$ was computed by taking the square root of the ratio of reflected flux from the second run to the incident flux in the first run.
+
+\begin{figure}[H]
+\includegraphics[width=0.75\textwidth]{revised_vswr_Nov19.pdf}
+\caption{\label{fig:vswr_lab} VSWR results.  Dashed line: HORN1 calibrated VSWR with $\sigma = 28,600$ S m$^{-1}$.  Solid line: HORN2-HORN8 average calibrated VSWR with $\sigma = 16,700$ S m$^{-1}$.  Dot-dashed line: MEEP simulation.}
+\end{figure}
+
+The calibrated VSWR data is shown with the calculated VSWR from MEEP in Figure \ref{fig:vswr_lab}.  The VSWR is inversely proportional to frequency and begins to match MEEP simulation output as frequency increases.  In all cases, we observed clear S21 transmission above the noise floor starting at 5.5 GHz.  The RF signal at 5.5 GHz, however, radiated inefficiently (see Tables \ref{tab:horn1_gain_directivity} and \ref{tab:horns2to8_gain_directivity}).  Although HORN1 exhibited a poorer impedance match than HORN2-HORN8, the realized gain for HORN1 was larger.  The poorer impedance match for HORN1 at lower frequencies could be due to the larger HORN1 $c_l$ value.  Radiation leaving the SMA connector pin could undergo deconstructive interference at longer wavelengths if the displacement between pin and cavity walls is not optimal.
+
+The fact that the HORN1 realized gain is larger than the others is consistent with the relation
+
+\begin{equation}
+G_{\mathrm r}=\eta_{\mathrm m}\eta_{\mathrm{rad}}D
+\end{equation}
+
+\noindent
+where $\eta_{\mathrm m}=1-|\Gamma|^2$ is the mismatch efficiency, $\eta_{\mathrm{rad}}$ is the radiation efficiency, and $D$ is the directivity. A larger VSWR reduces $\eta_{\mathrm m}$, lowering the realized gain $G_{\mathrm r}$.  However, the measured directivities of HORN1 and HORN2-HORN8 consistently match (Section \ref{sec:rad_patterns}).  Thus, the substantially larger $G_{\mathrm r}$ observed for HORN1 indicates that the dominant difference is associated with radiation efficiency $\eta_{\mathrm rad}$ rather than impedance mismatch. This suggests that HORN1 has lower effective RF loss, potentially due to the larger conductivity.  Recall that the conductivity of HORN1 is 28,600 S m$^{-1}$, while that of HORN2-HORN8 is 16,700 S m$^{-1}$.  In the future, we propose to use the geometric specifications of HORN2-HORN8 and Electrifi filament with conductivity of at least 28,600 S m$^{-1}$.
+
+The fractional bandwidth may be calculated from the calibrated VSWR data in Figure \ref{fig:vswr_lab}.  For our purposes, a VSWR of 5 or lower ($\Gamma \leq 0.667$) is sufficient.  This criterion corresponds to observed, unamplified, linearly polarized radiation at a distance of 2.05 m.  Given that our next research goal is to assemble the set of RF horns into a prototype RF phased array, VSWR$\leq 5$ is sufficient because the S21 signal-to-noise ratio will increase.  In the future, we plan to modify the cavity dimensions in order to improve impedance matching.  Using VSWR$\leq 5$, the bandwidth is [7.86--18] GHz, and the fractional bandwidth is 78.4\%.  This fractional bandwidth calculation is actually a lower limit because the upper edge of the bandwidth is limited by the network analyzer.
+
+\subsection{Gain and Radiation Patterns}
+\label{sec:rad_patterns}
+
+The realized gain $G_{\rm r}$ was calculated from S21 measurements using the three-antenna method \cite{Balanis2016AntennaTheory}, with the transmitter and receiver separated by 2.05~m. For example, $G_{r,A}=[S_{21,AB}+S_{21,AC}-S_{21,BC}+\mathrm{FSPL}]/2$, where $\mathrm{FSPL}=20\log_{10}(4\pi R/\lambda)$.  For each pair, the cable insertion loss was de-embedded from $S_{21}$.  The resulting quantity is $G_{\rm r}$ because the S21 measurement retains the impedance-mismatch loss of each antenna. The mismatch efficiency is $\eta_m=1-|S11|^2$.  Thus, the mismatch-corrected antenna gain is
+\begin{align}
+G&=G_r/\eta_m \\
+G_{\mathrm{dB}}&=G_{r,\mathrm{dBi}}-10\log_{10}\eta_m
+\end{align}
+\noindent
+The $G_{\rm r}$ data is shown in Figure \ref{fig:gain}.  The HORN1 and HORN2-HORN8 data are separated as usual and averaged into 0.5 GHz bins.  As is the case for most RF horn designs, $G_{\rm r}$ increases with frequency as the aperture becomes electrically larger \cite{Balanis2016AntennaTheory}.  The effect of the larger radiation efficiency $\eta_{\rm rad}$ in HORN1 is evident in Figure \ref{fig:gain}.  The average HORN1 $G_{\rm r}$ is about 10 dB larger than that of HORN2-HORN8 across the 6--18 GHz bandwidth.  The technique outlined in Section \ref{sec:rad_pattern_calc} was used to calculate $D_{\rm interp}$ and $\eta_{\rm rad}$.
+
+\begin{figure}[H]
+\includegraphics[width=0.75\textwidth]{Nov25_plot1.pdf}
+\caption{\label{fig:gain} The realized gain $G_{\mathrm r}$ versus frequency.  Circles: results for HORN1.  Crosses: average results for HORN2-HORN8.  Black line: average results for HORN2-HORN8, plus 10 dB.}
+\end{figure}
+
+The radiation pattern results are presented in Figures~\ref{fig:rad_pattern1} and~\ref{fig:rad_pattern2}. For these measurements, the RF horns were mounted to the tripod and connected to the receiving port of the network analyzer through the RG214 coaxial cable and an SMA-to-N connector.  An A.H. Systems SAS-510-7 log-periodic dipole array (LPDA) was connected to the transmitting port through a Gore PhaseFlex coaxial cable. The LPDA was mounted to a separate tripod, with the LPDA center 2.05 m from the co-polarized RF horn receiver.  Each antenna was 1.0 m above the lab floor.  The network analyzer was calibrated over 5.5--18 GHz, where the $S_{21}$ signal was more than 10~dB above the thermal background. No RF amplifier was used, and the network analyzer power was set to the $-$10 dBm maximum. For HORN1, the $S_{21}$ parameter was recorded at 2.5$^\circ$ angular intervals in both the E-plane and H-plane. The E and H-plane angles were measured with an electronic level. Once the measurement technique was established, the data were recorded for HORN1-HORN8 at 10$^\circ$ angular intervals.  Each $S_{21}$ trace was obtained from an average of 999 measured traces with 2.5\% smoothing.
+
+\begin{figure}[H]
+\includegraphics[width=0.49\textwidth]{ave_E_plane_rad_pattern.png}
+\includegraphics[width=0.49\textwidth]{ave_H_plane_rad_pattern.png}
+\caption{\label{fig:rad_pattern1} (\textbf{Left}) E-plane radiation pattern data (black circles) for HORN1 at 5.9 GHz, along with the MEEP calculation (line).  (\textbf{Right}) H-plane radiation pattern data (black crosses) for HORN1 at 5.9 GHz, along with the MEEP calculation (line).}
+\end{figure}
+
+For HORN2-HORN8, the normalized E- and H-plane patterns were ensemble averaged in linear power over the seven antennas before $D_{\rm interp}$ was calculated. Radiation efficiency was then calculated according to $\eta_{\mathrm{rad}}=G/D_{\rm interp}$. All quantities reported in Tables \ref{tab:horn1_gain_directivity} and \ref{tab:horns2to8_gain_directivity} were grouped into 1 GHz frequency bins. For HORN1, gain values were averaged in linear power within each frequency bin before conversion to dBi. For HORN2-HORN8, the corresponding gain quantities were ensemble averaged over the seven antennas in linear units before conversion to logarithmic units.
+
+Figure \ref{fig:rad_pattern1} contains the E- and H-plane data taken for HORN1 at 5.9 GHz, along with the normalized radiation pattern from MEEP.  At the time HORN1 was printed, we had access to an older network analyzer with a 100 kHz--6 GHz bandwidth. Thus, S21 was averaged from 5.8 to 6.0 GHz.  For the E-plane graph, the angle being plotted is the azimuthal angle in the xy-plane, and the boresight corresponds to 0 degrees.  For the H-plane graphs, the angle being plotted is the zenith angle in the xz-plane, and the boresight corresponds to 90 degrees.  The radiation patterns in Figure \ref{fig:rad_pattern1} are normalized to the S21 power at boresight, so the largest power is 0 dB in each plot.
+
+The MEEP calculation matches the main lobe precisely in both the E- and H-plane.  For the MEEP model, it was sufficient to treat the Electrifi material with \texttt{mp.metal} (ideal conductivity).  Including the finite conductivity of the Electrifi material makes no difference in the analysis because the radiation patterns are normalized.  Side lobes are visible in the patterns at $\pm45$ degrees in the E-plane.  Side-lobe levels of order $-15$~dB are typical of conventional rectangular horn designs~\cite{Bull2025RHINO}.  MEEP correctly predicts the location of the sidelobes and comes close to modeling the sidelobe level.  Our MEEP calculations also model the backlobes in the E- and H-plane, which are also below $-$15 dB.  Side lobes and backlobes arise in part from diffraction at the edges of the horn aperture~\cite{Yu1966HornDiffraction}.
+
+\begin{figure}[H]
+\includegraphics[width=0.5\textwidth,trim=0cm 0cm 0cm 2cm,clip=true]{HORN1_8_E_plane_ensemble_6p3_with_projected_flux_MEEP.pdf}
+\includegraphics[width=0.5\textwidth,trim=0cm 0cm 0cm 2cm,clip=true]{HORN1_8_E_plane_ensemble_12p3_with_projected_flux_MEEP.pdf} \\
+\includegraphics[width=0.5\textwidth,trim=0cm 0cm 0cm 2cm,clip=true]{HORN1_8_H_plane_ensemble_6p3_with_projected_flux_MEEP.pdf}
+\includegraphics[width=0.5\textwidth,trim=0cm 0cm 0cm 2cm,clip=true]{HORN1_8_H_plane_ensemble_12p3_with_projected_flux_MEEP.pdf}
+\caption{\label{fig:rad_pattern2} (\textbf{Top left}) Average E-plane data (black dots) for HORN1-HORN8 at 6.3 GHz, along with the MEEP model (black line). (\textbf{Top right}) The same pattern at 12.3 GHz. (\textbf{Bottom left}) Average H-plane data (black dots) for HORN1-HORN8 at 6.3 GHz, along with the MEEP model (black line). (\textbf{Bottom right}) The same pattern at 12.3 GHz.}
+\end{figure}
+
+Figure \ref{fig:rad_pattern2} contains the average data taken from HORN1-HORN8.  The S21 power was disaggregated by frequency, and separate radiation patterns were graphed for separate frequencies, but averaged across RF horns.  The frequencies were binned in 1 GHz bins, and the first bin center was at 6.3 GHz, so the lower edge of this bin was 5.8 GHz.  Below this frequency, noise started to interfere with our S21 measurements.  Thus, the frequency bins centers were set to 6.3, 7.3, ..., and 17.3 GHz.  The average E-plane radiation pattern at 6.3 GHz is shown in Figure \ref{fig:rad_pattern2} on the top left, while the top right shows the same pattern at 12.3 GHz.  The H-plane data at 6.3 GHz is shown in Figure \ref{fig:rad_pattern2} on the bottom left, while the bottom right shows the same pattern at 12.3 GHz. The same conventions from Figure \ref{fig:rad_pattern1} are used in Figure \ref{fig:rad_pattern2}.
+
+Our MEEP model reproduces the measured main lobes and also captures several features of the measured sidelobe and backlobe structure. Agreement is better at the lower frequencies, where both the locations and relative levels of the sidelobes and backlobes are approximately reproduced. At higher frequencies, the measured patterns exhibit larger backlobes than those predicted by the model. The radiation pattern also becomes increasingly sensitive to the detailed horn and feed geometry as the wavelength decreases, and higher-order modal structure becomes possible within the horn. Some of the excess high-frequency backlobe power may also be attributable to parasitic coupling and reflections in the measurement environment. In particular, the laboratory setup does not include an anechoic chamber, so reflected power can contribute to the measured response away from the main lobe.  A convergence check for simulated MEEP radiation patterns at varying simulation resolutions is provided in Appendix B.
+
+
+An important effect emerged after the antennas were 3D-printed. The horns contained small spur and droplets of excess conductive filament along the interior surfaces. These can perturb the surface-current distribution and act as unintended scattering or radiating features, thereby degrading the signal. The spurs and droplets were removed using files and sandpaper, producing smooth interior surfaces. The effect of this finishing process for one RF horn is shown in Figure \ref{fig:rad_pattern3}. Over most of the measured band, smoothing imperfections increased the $S_{21}$ power by several dB.  The improvements approached approximately 10~dB near 10~GHz, and the effect became considerably smaller toward the upper end of the band. Because the size, number, and locations of the printing imperfections were not controlled, a detailed frequency-dependent interpretation of the improvement is difficult. Nevertheless, these measurements demonstrate that smoothing the interior surfaces is an important step.
+
+\begin{figure}[H]
+\includegraphics[width=0.75\textwidth]{October_5th.pdf}
+\caption{\label{fig:rad_pattern3} The S21 versus frequency before (circles) and after (stars) filing the 3D-printed horn.}
+\end{figure}
+
+\subsection{Cross-Polarization Ratios}
+\label{sec:results_3}
+
+The cross-polarization results are shown in Figure \ref{fig:7}.  The cross-polarization ratio was measured with two 3D-printed horns in the same S21 configuration as the radiation pattern measurements.  The cross-polarization angle was measured with an electronic level. The prediction for the dependence of received power versus cross-polarization angle is known from optics and antenna theory.  Let $P_{\rm r}$ be the received power, $P_{\rm t}$ be the transmitted power, and $\theta$ be the cross-polarization angle.  These are related by
+
+\begin{equation}
+P_{\rm r} = P_{\rm t} \cos^2\theta \label{eq:4}
+\end{equation}
+
+\noindent
+A good reference for Equation (\ref{eq:4}) may be found in the section on polarization mismatch in \cite{balanis}. When normalized, the ratio $P_{\rm r}/P_{\rm t}$ in dB is equivalent to normalized S21.  The results shown in the left of Figure \ref{fig:7} represent linear S21 versus $\theta$ binned into 1 GHz frequency bins, and the data on the right in Figure \ref{fig:7} are averaged over frequency.  In general, both graphs show good agreement with Equation (\ref{eq:4}).  As the cross-polarization angle approaches 90 degrees, the prediction from Equation (\ref{eq:4}) tends to 0, or negative infinity in dB.  At $\theta = 90$ degrees, some high-frequency data points lie between the equivalent of $-$20 dB and $-$10 dB (0.01 and 0.1), while the low-frequency data points are closer to $-$30 dB (0.001).  However, the average result in Figure \ref{fig:7} (right) at $\theta = 90$ degrees lies exactly at $-$20 dB (0.01).
+
+\begin{figure}[H]
+\includegraphics[width=0.49\textwidth]{Nov24_plot1.pdf}
+\includegraphics[width=0.49\textwidth]{Nov24_plot2.pdf}
+\caption{\label{fig:7} (\textbf{Left}) Cross-polarization ratio data in relative power versus $\theta$ from Equation (\ref{eq:4}) (black line).  Frequency bins are 1 GHz wide, centered at 6.5, 7.5, ... 17.5 GHz (final bin truncated at 18 GHz).  (\textbf{Right}) These are the same data as (\textbf{left}) averaged over frequency bins.}
+\end{figure}
+
+\section{Conclusions and Next Steps}
+\label{sec:conc}
+
+This work establishes an open-source design and fabrication process that combines parametric antenna design, open-source CAD, computational electromagnetics using MEEP, and direct conductive 3D printing with Electrifi filament and Prusa XL printers. The process eliminates the need for post-print electroplating or conductive coatings and avoids reliance on expensive proprietary electromagnetic-simulation software. Eight functioning broadband RF horns were fabricated and characterized through measurements of VSWR, realized gain, radiation patterns, and cross-polarized transmission. The measured impedance matching,  $G_{\rm r}$, and radiation patterns extend over 7.86--18 GHz.  Cross-polarization measurements closely follow the expected $\cos^2\theta$ dependence throughout most of this operating range. The measured E- and H-plane main lobes are also reproduced well by the MEEP calculations, with the simulations capturing the principal beam widths and several features of the sidelobe and backlobe structure.
+
+The measurements also identify several important fabrication considerations. First, at an average mass of 201.75 g per horn, the cost estimate for bulk Electrifi plus SMA connector is \$350 USD + \$10 USD = \$450 USD per antenna.  The mass per horn can be reduced by reducing wall thickness, currently set to 0.5 cm.  Additionally, surface finishing was found to have an effect on transmission: smoothing excess filament from the interior surfaces increased the measured $S_{21}$ by several dB over portions of the band. The gain measurements further demonstrate that impedance matching alone does not determine antenna performance. HORN1 exhibits substantially larger realized gain than HORN2-HORN8 despite having a poorer VSWR over portions of the band, indicating that differences in radiation efficiency are important. One likely cause is the variation in manufacturer-reported bulk conductivity of the Electrifi material. Our results show that direct conductive printing can produce broadband RF antennas with predictable properties while also emphasizing that material characteristics and post-processing remain important details.
+
+The next step in this research is to assemble the printed horns into a broadband phased array. Using a 1-to-8 RF power splitter and programmable phase shifters, we plan to demonstrate beam steering with both $1\times8$ and $2\times4$ array configurations. These experiments will test whether the broadband behavior demonstrated by the individual horns can be retained when the elements are incorporated into an array. Following demonstration of phase-controlled steering, we plan to investigate the frequency-dependent behavior of the array over its full operating bandwidth. In particular, wideband arrays can develop frequency-dependent grating lobes whose directions change as the operating frequency is swept. The simultaneous use of a conventional phase-steered low-frequency beam and a frequency-dependent higher-order beam may provide an additional degree of freedom for broadband sensing. Successful demonstration of these capabilities would represent a significant step toward a directly 3D-printed, broadband RF phased-array system.
+
+\vspace{6pt} 
+
+\authorcontributions{J.C. Hanson conceived of the open-source design process, produced the MEEP calculations that led to the first RF horn design, identified the conductive 3D-printer filament, incorporated open-source CAD, and produced fully three-dimensional CEM models to compute the VSWR and radiation patterns for the fabricated designs.  A. Wildanger and G.B. Dong sourced materials, imported CAD designs into 3D-printing format, and completed 3D prints to produce the designs. S. Smith, A. Song, and N. Waldorf wrote and tested MEEP models, greatly improving code organization and structure, while exploring new ways to steer phased arrays. A. Waseem installed and validated \texttt{gpmeep}, a GPU version of MEEP, on our HPC. This accelerated the MEEP computations. A. Waseem also made corrections to the RF coaxial cable model for the VSWR calculation. Finally, J.C. Hanson and G.B. Dong measured the VSWR, radiation pattern, and cross-polarization data, and J.C. Hanson produced the graphs. All authors have read and agreed to the published version of the manuscript.
+}
+
+\funding{This work was supported by NEEC grant N00178-25-0001 through NSWC Corona (NAVSEA).  Any opinions, findings, and conclusions or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of NSWC Corona or NAVSEA.}
+
+\dataavailability{Code and other resources are available at \url{https://github.com/918particle/Antenna-MEEP-project} (accessed on 10-12-2026).} 
+
+\acknowledgments{We would like to express our heartfelt gratitude to the Director of Research, Sponsored Programs, and Special Projects Administration at Whittier College: Lisa Newton. Lisa helped us to write a successful NEEC grant application and to properly acquire lab equipment using the funds. We would also like to thank the former Vice President of Academic Affairs for Whittier College: Sal Johnston. Sal supported the creation of our Educational Partnership Agreement (EPA) between Whittier College and NSWC Corona, which further aided in the acquisition of lab equipment and engineering training from colleagues at NSWC Corona.}
+
+\conflictsofinterest{The authors declare no conflicts of interest.} 
+
+\abbreviations{Abbreviations}{
+The following abbreviations are used in this manuscript:\vspace{12pt}
+\\
+\noindent 
+\begin{tabular}{@{}ll}
+CEM & Computational Electromagnetism \\
+LPDA & Log-periodic Dipole Array \\
+MEEP & MIT Electromagnetic Equation Propagator \\
+NEEC & Naval Engineering Education Consortium \\
+NSWC Corona & Naval Surface Warfare Center, Corona Division \\
+RF & Radio-frequency \\
+VSWR & Voltage Standing Wave Ratio \\
+FDTD & Finite Difference Time Domain \\
+GDSII & Graphic Design System II \\
+SMA & SubMiniature Version A connector \\
+VNA & Vector Network Analyzer \\
+USD & United States Dollars
+\end{tabular}
+}
+
+\appendixtitles{yes} % Leave argument "no" if all appendix headings stay EMPTY (then no dot is printed after "Appendix A"). If the appendix sections contain a heading then change the argument to "yes".
+\appendixstart
+\appendix
+\section{RF Horn Data}
+\vspace{-6pt}
+\begin{table}[H]
+\caption{\label{tab:horns2to8_individual} Data for HORN2-HORN8, averaged into 1~GHz bins. The realized gain $G_{\rm r}$ was obtained using the three-antenna method after accounting for cable loss. The corrected gain $G$ additionally removes impedance mismatch using the calibrated VSWR. The interpolated directivity $D_{\rm interp}$ was calculated separately for each horn from its normalized E- and H-plane radiation patterns using the symmetric interpolation described in Section~\ref{sec:rad_patterns}. Radiation efficiency is $\eta_{\rm rad}=G/D_{\rm interp}$.  The frequency bins are those from Table \ref{tab:horns2to8_gain_directivity}, neglecting out-of-band data.}
+\begin{tabularx}{\textwidth}{@{}LLRRRrR@{}}
+\toprule
+\textbf{\boldmath{$f$ (GHz)}} & \textbf{Horn} & \textbf{VSWR} & \textbf{\boldmath{$G_{\rm r}$ (dBi)}} & \textbf{\boldmath{$G$ (dBi)}} & \textbf{\boldmath{$D_{\rm interp}$ (dBi)}} & \textbf{\boldmath{$\eta_{\rm rad}$ (\%)}} \\
+\midrule
+8.3 & HORN2 & 4.57 & $-$1.81 & 0.45 & 10.32 & 10.28 \\
+8.3 & HORN3 & 5.92 & $-$1.32 & 2.68 & 12.68 & 9.99 \\
+8.3 & HORN4 & 3.90 & $-$1.39 & $-$1.58 & 11.80 & 4.59 \\
+8.3 & HORN5 & 3.83 & $-$1.93 & $-$1.16 & 11.88 & 4.97 \\
+8.3 & HORN6 & 3.39 & $-$1.46 & $-$1.97 & 11.03 & 3.97 \\
+8.3 & HORN7 & 2.64 & $-$1.84 & $-$1.89 & 11.14 & 3.95 \\
+8.3 & HORN8 & 3.98 & $-$1.14 & $-$1.27 & 11.92 & 3.82 \\
+\midrule
+9.3 & HORN2 & 2.84 & $-$1.17 & 0.95 & 10.14 & 12.04 \\
+9.3 & HORN3 & 3.96 & 1.63 & 3.53 & 13.33 & 10.47 \\
+9.3 & HORN4 & 2.55 & $-$1.98 & $-$1.06 & 12.91 & 5.05 \\
+9.3 & HORN5 & 2.57 & $-$1.76 & 0.17 & 12.60 & 5.71 \\
+9.3 & HORN6 & 2.31 & $-$1.94 & $-$1.20 & 10.59 & 5.27 \\
+9.3 & HORN7 & 1.84 & $-$1.62 & $-$1.22 & 10.35 & 5.54 \\
+9.3 & HORN8 & 2.68 & $-$1.80 & $-$1.80 & 11.46 & 5.94 \\
+\midrule
+10.3 & HORN2 & 2.83 & 0.49 & 1.63 & 12.26 & 8.65 \\
+10.3 & HORN3 & 3.76 & 2.10 & 3.88 & 13.69 & 10.45 \\
+10.3 & HORN4 & 2.76 & 0.22 & 1.30 & 13.58 & 5.92 \\
+10.3 & HORN5 & 2.72 & $-$1.17 & 0.89 & 13.16 & 5.93 \\
+10.3 & HORN6 & 2.62 & $-$1.10 & $-$1.12 & 12.33 & 4.52 \\
+10.3 & HORN7 & 2.41 & $-$1.61 & $-$1.77 & 12.39 & 4.83 \\
+10.3 & HORN8 & 2.90 & $-$1.72 & 0.46 & 12.69 & 5.99 \\
+\midrule
+11.3 & HORN2 & 3.27 & 2.10 & 3.53 & 12.53 & 12.59 \\
+11.3 & HORN3 & 3.43 & 3.45 & 5.00 & 13.32 & 14.74 \\
+11.3 & HORN4 & 2.90 & 1.40 & 2.58 & 12.76 & 9.60 \\
+11.3 & HORN5 & 2.75 & 0.92 & 1.98 & 12.71 & 8.46 \\
+11.3 & HORN6 & 2.80 & $-$1.88 & 0.22 & 11.84 & 6.90 \\
+11.3 & HORN7 & 2.90 & $-$1.48 & 0.70 & 12.48 & 6.64 \\
+11.3 & HORN8 & 3.02 & 0.35 & 1.62 & 12.31 & 8.53 \\
+\midrule
+12.3 & HORN2 & 4.01 & 3.17 & 5.10 & 12.75 & 17.19 \\
+12.3 & HORN3 & 3.46 & 4.16 & 5.73 & 13.50 & 16.71 \\
+12.3 & HORN4 & 3.40 & 2.11 & 3.64 & 12.74 & 12.32 \\
+12.3 & HORN5 & 3.12 & 1.63 & 2.95 & 12.74 & 10.49 \\
+12.3 & HORN6 & 3.27 & 0.47 & 1.91 & 12.08 & 9.62 \\
+12.3 & HORN7 & 3.50 & 0.62 & 2.22 & 12.53 & 9.31 \\
+12.3 & HORN8 & 3.57 & 1.00 & 2.64 & 12.44 & 10.47 \\
+\midrule
+13.3 & HORN2 & 3.02 & 4.41 & 5.68 & 13.64 & 15.99 \\
+13.3 & HORN3 & 2.67 & 5.30 & 6.32 & 13.98 & 17.12 \\
+13.3 & HORN4 & 2.70 & 3.22 & 4.25 & 13.79 & 11.13 \\
+13.3 & HORN5 & 2.59 & 2.70 & 3.65 & 13.75 & 9.77 \\
+13.3 & HORN6 & 2.61 & 1.82 & 2.79 & 13.12 & 9.26 \\
+13.3 & HORN7 & 2.80 & 1.65 & 2.76 & 13.57 & 8.31 \\
+13.3 & HORN8 & 2.51 & 2.40 & 3.29 & 12.81 & 11.18 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\ContinuedFloat
+\caption{{\em Cont.}}
+\begin{tabularx}{\textwidth}{@{}LLRRRrR@{}}
+\toprule
+\textbf{\boldmath{$f$ (GHz)}} & \textbf{Horn} & \textbf{VSWR} & \textbf{\boldmath{$G_{\rm r}$ (dBi)}} & \textbf{\boldmath{$G$ (dBi)}} & \textbf{\boldmath{$D_{\rm interp}$ (dBi)}} & \textbf{\boldmath{$\eta_{\rm rad}$ (\%)}} \\
+\midrule
+14.3 & HORN2 & 1.74 & 4.65 & 4.98 & 13.14 & 15.30 \\
+14.3 & HORN3 & 1.64 & 5.57 & 5.84 & 13.95 & 15.46 \\
+14.3 & HORN4 & 1.62 & 3.78 & 4.04 & 14.04 & 10.00 \\
+14.3 & HORN5 & 1.49 & 3.11 & 3.29 & 13.35 & 9.86 \\
+14.3 & HORN6 & 1.53 & 2.09 & 2.30 & 13.35 & 7.86 \\
+14.3 & HORN7 & 1.58 & 1.96 & 2.21 & 13.27 & 7.84 \\
+14.3 & HORN8 & 1.54 & 3.15 & 3.36 & 11.55 & 15.16 \\
+\midrule
+15.3 & HORN2 & 1.89 & 3.79 & 4.22 & 14.15 & 10.16 \\
+15.3 & HORN3 & 1.89 & 4.59 & 5.03 & 14.63 & 10.96 \\
+15.3 & HORN4 & 1.84 & 2.92 & 3.33 & 14.63 & 7.41 \\
+15.3 & HORN5 & 1.84 & 2.20 & 2.60 & 14.74 & 6.10 \\
+15.3 & HORN6 & 1.89 & 1.70 & 2.15 & 14.67 & 5.59 \\
+15.3 & HORN7 & 1.54 & 1.44 & 1.65 & 14.46 & 5.23 \\
+15.3 & HORN8 & 1.81 & 2.43 & 2.81 & 12.96 & 9.67 \\
+\midrule
+16.3 & HORN2 & 1.90 & 3.26 & 3.70 & 14.23 & 8.86 \\
+16.3 & HORN3 & 1.72 & 3.82 & 4.16 & 14.73 & 8.77 \\
+16.3 & HORN4 & 1.74 & 2.73 & 3.06 & 14.83 & 6.65 \\
+16.3 & HORN5 & 1.68 & 1.78 & 2.07 & 15.06 & 5.03 \\
+16.3 & HORN6 & 1.81 & 1.55 & 1.93 & 14.15 & 6.01 \\
+16.3 & HORN7 & 1.68 & 1.42 & 1.71 & 14.17 & 5.68 \\
+16.3 & HORN8 & 1.79 & 2.03 & 2.40 & 14.57 & 6.07 \\
+\midrule
+17.3 & HORN2 & 1.66 & 1.93 & 2.24 & 13.26 & 7.91 \\
+17.3 & HORN3 & 1.52 & 2.40 & 2.59 & 13.57 & 7.98 \\
+17.3 & HORN4 & 1.59 & 1.76 & 2.00 & 13.57 & 6.96 \\
+17.3 & HORN5 & 1.59 & 0.47 & 0.71 & 13.54 & 5.21 \\
+17.3 & HORN6 & 1.68 & 0.69 & 0.99 & 12.32 & 7.36 \\
+17.3 & HORN7 & 1.95 & 0.67 & 1.16 & 13.14 & 6.34 \\
+17.3 & HORN8 & 1.62 & 0.42 & 0.69 & 10.88 & 9.58 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Convergence Checks for Radiation Patterns}
+\begin{figure}[H]
+\includegraphics[width=0.245\textwidth,trim=3cm 0cm 3cm 0cm,clip=true]{Dec2_plot1.pdf}
+\includegraphics[width=0.245\textwidth,trim=3cm 0cm 3cm 0cm,clip=true]{Dec2_plot2.pdf}
+\includegraphics[width=0.245\textwidth,trim=3cm 0cm 3cm 0cm,clip=true]{Dec2_plot3.pdf}
+\includegraphics[width=0.245\textwidth,trim=3cm 0cm 3cm 0cm,clip=true]{Dec2_plot4.pdf}
+\caption{\label{fig:conv_check} (\textbf{Far left}) MEEP simulation of E-plane radiation pattern for resolutions of 10 (light gray), 15 (dark gray), and 20 (black), all at 8 GHz. (\textbf{Left}) The same pattern as \textbf{far left} for the H-plane.  (\textbf{Right}) The same pattern as \textbf{far left} at 16 GHz. (\textbf{Far right}) The same pattern as \textbf{right} for the H-plane.}
+\end{figure}
+
+\vspace{6pt}
+
+\begin{adjustwidth}{-\extralength}{0cm}
+\reftitle{References}
+\begin{thebibliography}{999}
+\bibitem[Segovia-Guerrero et~al.(2025)Segovia-Guerrero, Baladés,
+  Gallardo-Galán, Gil-Mena, and Sales]{segoviaguerrero2025additive-29b}
+Segovia-Guerrero, L.; Baladés, N.; Gallardo-Galán, J.J.; Gil-Mena, A.J.;
+  Sales, D.L.
+\newblock Additive vs. Subtractive Manufacturing: A Comparative Life Cycle and
+  Cost Analyses of Steel Mill Spare Parts.
+\newblock {\em J. Manuf. Mater. Process.} {\bf 2025},
+  {\em 9},~138.
+\newblock {\url{https://doi.org/10.3390/jmmp9040138}}.
+
+\bibitem[Alkaraki et~al.(2025)Alkaraki, Khan, Jilani, Sarker, Kelly, and
+  Alomainy]{alkaraki2025lowcost-d32}
+Alkaraki, S.; Khan, Z.U.; Jilani, S.F.; Sarker, A.A.; Kelly, J.R.; Alomainy, A.
+\newblock Low–Cost 3D–Printed Standard Gain Horn Antennas for
+  Millimetre–Wave Applications.
+\newblock {\em J. Manuf. Mater. Process.} {\bf 2025},
+  {\em 9},~222.
+\newblock {\url{https://doi.org/10.3390/jmmp9070222}}.
+
+\bibitem[Alkaraki and Gao(2020)]{alkaraki2020mmwave-bcd}
+Alkaraki, S.; Gao, Y.
+\newblock mm-Wave Low-Cost 3D Printed {MIMO} Antennas With Beam Switching
+  Capabilities for 5G Communication Systems.
+\newblock {\em IEEE Access} {\bf 2020}, {\em 8},~32531--32541.
+\newblock {\url{https://doi.org/10.1109/access.2020.2973087}}.
+
+\bibitem[Gajbhiye et~al.(2025)Gajbhiye, Singh, and
+  Sharma]{gajbhiye2025comprehensive-fdb}
+Gajbhiye, P.A.; Singh, S.P.; Sharma, M.K.
+\newblock A comprehensive review of {AI} and machine learning techniques in
+  antenna design optimization and measurement.
+\newblock {\em Discov. Electron.} {\bf 2025}, {\em 2},~46.
+\newblock {\url{https://doi.org/10.1007/s44291-025-00084-9}}.
+
+\bibitem[Goudos et~al.(2016)Goudos, Kalialakis, and
+  Mittra]{goudos2016evolutionary-cc7}
+Goudos, S.K.; Kalialakis, C.; Mittra, R.
+\newblock Evolutionary Algorithms Applied to Antennas and Propagation: A Review
+  of State of the Art.
+\newblock {\em Int. J. Antennas Propag.} {\bf 2016},
+  {\em 2016},~1--12.
+\newblock {\url{https://doi.org/10.1155/2016/1010459}}.
+
+\bibitem[Linden and Altshuler(1999)]{linden1999evolving-8c2}
+Linden, D.; Altshuler, E.
+\newblock Evolving wire antennas using genetic algorithms: A review.
+\newblock In {\em Proceedings of the First NASA/DoD Workshop on Evolvable
+  Hardware}; IEEE: Piscataway, NJ, USA,
+ {1999}; pp. 225--232.
+\newblock {\url{https://doi.org/10.1109/eh.1999.785457}}.
+
+\bibitem[Hanson(2021)]{hanson2021broadband-cab}
+Hanson, J.C.
+\newblock Broadband {RF} Phased Array Design with {MEEP}: Comparisons to Array Theory in Two and Three Dimensions.
+\newblock {\em Electronics} {\bf 2021}, {\em 10}, 415.
+\newblock {\url{https://doi.org/10.3390/electronics10040415}}.
+
+\bibitem[Oskooi et~al.(2010)Oskooi, Roundy, Ibanescu, Bermel, Joannopoulos, and
+  Johnson]{10.1016/j.cpc.2009.11.008}
+Oskooi, A.F.; Roundy, D.; Ibanescu, M.; Bermel, P.; Joannopoulos, J.; Johnson,
+  S.G.
+\newblock {Meep: A flexible free-software package for electromagnetic
+  simulations by the FDTD method}.
+\newblock {\em Comput. Phys. Commun.} {\bf 2010}, {\em
+  181},~687--702.
+\newblock {\url{https://doi.org/10.1016/j.cpc.2009.11.008}}.
+
+\bibitem[Hanson(2022)]{Hanson2022MeepCon}
+Hanson, J.C.
+\newblock Broadband RF Phased Array Design with MEEP.
+\newblock In Proceedings of the MeepCon 2022,
+\newblock Cambridge, MA, USA, 27--29 July 2022.
+
+\bibitem[Yoo et~al.(2022)Yoo, Gollub, Ye, Gray, Yurduseven, Deshpande, and
+  Smith]{yoo2022hollow-9a5}
+Yoo, I.; Gollub, J.; Ye, S.; Gray, A.; Yurduseven, O.; Deshpande, M.D.; Smith,
+  D.R.
+\newblock Hollow Rectangular Waveguide-fed Holographic Beamforming Antenna
+  Additively Manufactured (3D Printed) with Conductive Polymer.
+\newblock {\em {arXiv}} {\bf 2022}, arXiv:2208.14531.
+\newblock {\url{https://doi.org/10.48550/arxiv.2208.14531}}.
+
+\bibitem[Yurduseven et~al.(2017)Yurduseven, Flowers, Ye, Marks, Gollub,
+  Fromenteze, Wiley, and Smith]{yurduseven2017computational-82f}
+Yurduseven, O.; Flowers, P.; Ye, S.; Marks, D.L.; Gollub, J.N.; Fromenteze, T.;
+  Wiley, B.J.; Smith, D.R.
+\newblock Computational microwave imaging using 3D printed conductive polymer
+  frequency‐diverse metasurface antennas.
+\newblock {\em IET Microw. Antennas Propag.} {\bf 2017}, {\em
+  11},~1962--1969.
+\newblock {\url{https://doi.org/10.1049/iet-map.2017.0104}}.
+
+\bibitem[Betancourt et~al.(2017)Betancourt, Wolf, Plettemeier, and
+  Ellinger]{betancourt2017additive-b05}
+Betancourt, D.; Wolf, K.; Plettemeier, D.; Ellinger, F.
+\newblock Additive Manufactured Double Ridged Horn Antenna For UWB
+  Applications.
+\newblock {\em Prog. Electromagn. Res. C} {\bf 2017}, {\em
+  73},~47--53.
+\newblock {\url{https://doi.org/10.2528/pierc17021410}}.
+
+\bibitem[Wang et~al.(2026)]{Wang2026PrintedCPPatch}
+Wang, S.; Wang, S.-J.; Zhu, Q.; Liu, Q.; Shi, J.; Yang, J.; Ma, T.; Zhang, G.
+\newblock Compact Circularly Polarized Patch Antennas Using 3-D Printed
+  Nonuniform Metal/Dielectric Structure.
+\newblock {\em IEEE Antennas Wirel. Propag. Lett.} {\bf 2026}, {\em
+  25},~1369--1373.
+\newblock {\url{https://doi.org/10.1109/LAWP.2026.3655020}}.
+
+\bibitem[Fedeli et~al.(2019)Fedeli, Montecucco, and
+  Gragnani]{fedeli2019open-source-8bb}
+Fedeli, A.; Montecucco, C.; Gragnani, G.L.
+\newblock Open-Source Software for Electromagnetic Scattering Simulation: The
+  Case of Antenna Design.
+\newblock {\em Electronics} {\bf 2019}, {\em 8},~1506.
+\newblock {\url{https://doi.org/10.3390/electronics8121506}}.
+
+\bibitem[Pozar(2011)]{pozar}
+Pozar, D.M.
+\newblock {\em Microwave Engineering}; Wiley: Hoboken, NJ, USA, 2011.
+
+\bibitem[Balanis(2016)]{Balanis2016AntennaTheory}
+Balanis, C.A.
+\newblock {\em Antenna Theory: Analysis and Design}, 4th ed.; John Wiley \& Sons: Hoboken, NJ, USA, 2016.
+
+\bibitem[Bull et~al.(2025)Bull, El-Makadema, Garsden, Edgley, Roddis, Chluba,
+  Conselice, Dutta, Glasscock, Nasirudin, Norris, Wilensky, Ye, and
+  Zhang]{Bull2025RHINO}
+Bull, P.; El-Makadema, A.; Garsden, H.; Edgley, J.; Roddis, N.; Chluba, J.;
+  Conselice, C.J.; Dutta, S.; Glasscock, K.A.; Nasirudin, A.;  et~al.
+\newblock RHINO: A large horn antenna for detecting the 21 cm global signal.
+\newblock {\em Ras Tech. Instrum.} {\bf 2025}, {\em 4},~rzaf046.
+\newblock {\url{https://doi.org/10.1093/rasti/rzaf046}}.
+
+\bibitem[Yu et~al.(1966)Yu, Rudduck, and L.~Peters]{Yu1966HornDiffraction}
+Yu, J.S.; Rudduck, R.C.; L.~Peters, J.
+\newblock Comprehensive Analysis for E-Plane of Horn Antennas by Edge
+  Diffraction Theory.
+\newblock {\em IEEE Trans. Antennas Propag.} {\bf 1966}, {\em
+  14},~138--149.
+\newblock {\url{https://doi.org/10.1109/TAP.1966.1138651}}.
+
+\bibitem[Balanis(2005)]{balanis}
+Balanis, C.A.
+\newblock {\em Antenna Theory: Analysis and Design, 3rd ed.}; Wiley: Hoboken, NJ, USA, 2005.
+
+\end{thebibliography}
+\PublishersNote{}
+\end{adjustwidth}
+\end{document}
